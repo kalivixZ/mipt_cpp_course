@@ -106,11 +106,15 @@ bool Contains(const std::vector<std::string>& list, const std::string& value) {
 // --- запись и вытеснение ---------------------------------------------------
 
 ProcessRecord* EntityModel::MutableProcess(const std::string& pid) {
-    return &processes_[pid];
+    ProcessRecord& record = processes_[pid];
+    record.pid = pid;
+    return &record;
 }
 
 FileRecord* EntityModel::MutableFile(const std::string& path) {
-    return &files_[path];
+    FileRecord& record = files_[path];
+    record.path = path;
+    return &record;
 }
 
 void EntityModel::NoteFileWrite(const Event& event, const std::string& path,
