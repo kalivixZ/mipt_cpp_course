@@ -22,6 +22,9 @@ bool LineEqual(const std::string& a, const std::string& b) {
 }
 
 bool LineContains(const std::string& a, const std::string& b) {
+    if (b.empty()){
+        return false;
+    }
     const std::string a_normalize = NormalizeLine(a);
     const std::string b_normalize = NormalizeLine(b);
     return !std::ranges::search(a_normalize,b_normalize,[](const auto&x, const auto& y){
