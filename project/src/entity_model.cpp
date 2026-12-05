@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "fields.h"
+#include <algorithm>
 
 namespace nano_edr {
 namespace {
@@ -241,45 +242,42 @@ std::vector<std::string> EntityModel::GetProcessTree(
     // те, чей родитель — текущий. Квадратично по числу процессов; на десятках
     // это ничто, а словарь «родитель -> дети» появится на 4.1.
     for (std::size_t i = 0; i < tree.size() && tree.size() < kMaxDepth; ++i) {
-        for (std::size_t j = 0; j < processes_.size(); ++j) {
-            if (processes_[j].ppid != tree[i]) {
-                continue;
-            }
-            if (!Contains(tree, processes_[j].pid)) {
-                tree.push_back(processes_[j].pid);
+        std::vector<const ProcessRecord*> children;
+        for (const auto& [child_pid, record] : processes_) {
+            if (record.ppid == tree[i] && !Contains(tree, child_pid)) {
+                children.push_back(&record);
             }
         }
-    }
 
+        // упорядочить children: по start.ms, при равном времени — по pid
+        std::sort(children.begin(),children.end(),
+    [](const ProcessRecord* a, const ProcessRecord* b){
+        return std::tie(a->start.ms,a->pid)<std::tie(b->start.ms,b->pid);
+    });
+
+        for (const ProcessRecord* child : children) {
+            tree.push_back(child->pid);
+        }
+    }
     return tree;
+
 }
 
 std::vector<std::string> EntityModel::GetFilesCreatedBy(
     const std::string& pid, bool brought_only) const {
     std::vector<std::string> paths;
-    if (pid.empty()) {
-        return paths;
-    }
-    for (std::size_t i = 0; i < files_.size(); ++i) {
-        if (files_[i].creator_pid != pid) {
+    for (const auto& [path, file] : files_) {
+        if (file.creator_pid != pid) {
             continue;
         }
-        // ЗАНЯТИЕ 3.3. Отбор по способу появления, и он не косметический.
-        //
-        // На сценарии ransomware процесс 2210 «создаёт» сорок путей вида
-        // quarterly.xlsx.locked. Создаёт по-настоящему: этих путей раньше
-        // не было. Но появились они переименованием чужих документов, и это
-        // единственная копия данных, которая у пользователя осталась.
-        //
-        // Реагирование, которое удаляет всё созданное, удалит их. Держит это
-        // выданный тест «переименованные файлы не удаляются»: на текущих
-        // правилах шифровальщику delete_dropped не приписан, и сценарий
-        // ransomware этой ошибки не покажет.
-        if (brought_only && files_[i].from_move) {
+        if (brought_only && file.from_move) {
             continue;
         }
-        paths.push_back(files_[i].path);
+        paths.push_back(path);
     }
+
+    std::sort(paths.begin(), paths.end());
+
     return paths;
 }
 
@@ -293,8 +291,7 @@ const FileRecord* EntityModel::FindSpawnSource(const std::string& pid) const {
     // в командной строке дважды за прогон, и интересен последний, кто его
     // записал.
     const FileRecord* best = nullptr;
-    for (std::size_t i = 0; i < files_.size(); ++i) {
-        const FileRecord& file = files_[i];
+    for (const auto& [path, file] : files_) {
         if (file.path.empty() || file.path.size() > process->cmdline.size()) {
             // Путь длиннее командной строки подстрокой в ней быть не может.
             // Проверка на одно сравнение вместо поиска подстроки.
@@ -311,7 +308,7 @@ const FileRecord* EntityModel::FindSpawnSource(const std::string& pid) const {
         if (!PathMentioned(process->cmdline, file.path)) {
             continue;
         }
-        if (best == nullptr || best->last_write <= file.last_write) {
+        if (best == nullptr || best->last_write <= file.last_write std::tie(best->last_write,file.path) < std::tie(file.last_write,best->path)) {
             best = &file;
         }
     }
