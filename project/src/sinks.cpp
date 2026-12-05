@@ -58,8 +58,8 @@ void DedupSink::operator()(const Detection& detection) {
         inner_(detection);
         return;
     }
-    DedupKey key{detection.rule, detection.pid};
-    auto it = first_seen_.find(key);
+    const DedupKey key{detection.rule, detection.pid};
+    const auto it = first_seen_.find(key);
     if (it == first_seen_.end()) {
         first_seen_[key] = detection.ts.ms;
         inner_(detection);

@@ -45,7 +45,8 @@ struct std::hash<nano_edr::DedupKey> {
 namespace nano_edr {
 
 class DedupSink {
-    // inner — куда пропускать; period_ms — на сколько замолкать; suppressed —
+public: 
+   // inner — куда пропускать; period_ms — на сколько замолкать; suppressed —
     // куда считать подавленные, может быть nullptr.
     DedupSink(AlertSink inner, uint64_t period_ms, std::size_t* suppressed);
     void operator()(const Detection& detection);

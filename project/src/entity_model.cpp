@@ -308,7 +308,7 @@ const FileRecord* EntityModel::FindSpawnSource(const std::string& pid) const {
         if (!PathMentioned(process->cmdline, file.path)) {
             continue;
         }
-        if (best == nullptr || best->last_write <= file.last_write std::tie(best->last_write,file.path) < std::tie(file.last_write,best->path)) {
+        if (best == nullptr || std::tie(best->last_write.ms,file.path) < std::tie(file.last_write.ms,best->path)) {
             best = &file;
         }
     }
