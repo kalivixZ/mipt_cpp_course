@@ -31,10 +31,14 @@
 #include <array>
 #include <cstddef>
 
+#include <array>
+#include <iterator>
+
 namespace nano_edr {
 template <typename T, std::size_t N>
 class RingBuffer {
  public:
+    RingBuffer() {};
     // Обход в логическом порядке — от самого старого к самому новому.
     //
     // Итератор минимальный: ровно то, что нужно range-based for. Как он
@@ -42,17 +46,31 @@ class RingBuffer {
     // намеренно.
     class Iterator {
      public:
-        Iterator(const RingBuffer* buffer, std::size_t index)
-            : buffer_(buffer), index_(index) {}
-        const T& operator*() const {
+         using iterator_category = std::forward_iterator_tag;
+        using value_type = T;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const T*;
+        using reference = const T&;
+        Iterator() = default;
+        Iterator (const RingBuffer* buffer, std::size_t index)
+        : buffer_ (buffer),index_ (index){}   
+        const T& operator*() const{
             return buffer_->operator[](index_);
         }
         Iterator& operator++() {
             ++index_;
             return *this;
         }
-        bool operator!=(const Iterator& other) const {
-            return index_ != other.index_;
+        Iterator operator++(int){
+            Iterator copy=*this;
+            ++index_;
+            return copy;
+        }
+        bool operator==(const Iterator& other) const{
+            return index_==other.index_;
+        }
+        bool operator!=(const Iterator& other) const{
+            return index_!=other.index_;
         }
 
      private:
