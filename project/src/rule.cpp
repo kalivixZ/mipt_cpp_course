@@ -53,13 +53,14 @@ bool SequenceRule::Check(const Event& event) {
     std::erase_if(pending_,[&event_ts_ms,this](const auto& el){
         return event_ts_ms.ms - el.ts_ms > window_ms_;});
     if (second_->Matches(event)) {
-        auto found=std::ranges::find_if(pending_,[&event](auto& pending){
+        auto found=std::ranges::find_if(pending_,[&event,this](auto& pending){
             return Linked(pending, event);});
         if (found!=pending_.end()){
             pending_.erase(found);
             CountHit();
             return true;
         }
+    }
     if (first_->Matches(event)) {
         pending_.push_back({event_ts_ms.ms, event.pid()});
     }
