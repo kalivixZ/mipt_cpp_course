@@ -105,69 +105,11 @@ bool Contains(const std::vector<std::string>& list, const std::string& value) {
 // --- запись и вытеснение ---------------------------------------------------
 
 ProcessRecord* EntityModel::MutableProcess(const std::string& pid) {
-    for (std::size_t i = 0; i < processes_.size(); ++i) {
-        if (processes_[i].pid == pid) {
-            return &processes_[i];
-        }
-    }
-
-    // ЧТО ЗДЕСЬ СТОИТ ДОРОГО, И НАСКОЛЬКО
-    //
-    // Цикл выше. Он выполняется на КАЖДОМ событии, и длина его — число
-    // известных процессов. То же у MutableFile с файлами. Пока их десятки,
-    // это ничто; на потоке это главная статья расхода агента.
-    //
-    // Замерено на нагрузочном сценарии: два миллиона событий, к концу
-    // в модели 3868 процессов и 7975 файлов.
-    //
-    //   без модели                 22,7 с процессорного времени
-    //   с моделью                  85,1 с
-    //
-    // То есть модель стоит вчетверо больше всей остальной работы агента,
-    // и стоит она вот этим циклом. Отдельный замер обращения: линейный поиск
-    // по восьми тысячам путей — 8,5 мкс, словарь — 56 нс, разница
-    // в сто пятьдесят раз.
-    //
-    // Чинится это на занятии 4.1, и именно этот замер там и есть постановка
-    // задачи: не «словарь быстрее, всем известно», а «модель съедает
-    // восемьдесят процентов времени, вот на чём».
-    if (processes_.size() >= kMaxProcesses) {
-        // Вытесняется четверть самых старых — одним проходом, а не по одной
-        // записи на вставку: сдвиг вектора стоит линейно, и делать его
-        // на каждом новом процессе значит платить квадратично.
-        //
-        // Вытеснение по возрасту записи, а не по времени последнего обращения,
-        // и предел один на всех — это грубо. Настоящее вытеснение появится
-        // на занятии 4.1; здесь важно, что предел есть.
-        const std::size_t drop = kMaxProcesses / 4;
-        processes_.erase(
-            processes_.begin(),
-            processes_.begin() + static_cast<std::ptrdiff_t>(drop));
-    }
-
-    ProcessRecord record;
-    record.pid = pid;
-    processes_.push_back(record);
-    return &processes_.back();
+    return &processes_[pid];
 }
 
 FileRecord* EntityModel::MutableFile(const std::string& path) {
-    for (std::size_t i = 0; i < files_.size(); ++i) {
-        if (files_[i].path == path) {
-            return &files_[i];
-        }
-    }
-
-    if (files_.size() >= kMaxFiles) {
-        const std::size_t drop = kMaxFiles / 4;
-        files_.erase(files_.begin(),
-                     files_.begin() + static_cast<std::ptrdiff_t>(drop));
-    }
-
-    FileRecord record;
-    record.path = path;
-    files_.push_back(record);
-    return &files_.back();
+    return &files_[path];
 }
 
 void EntityModel::NoteFileWrite(const Event& event, const std::string& path,
@@ -256,21 +198,13 @@ void EntityModel::Observe(const Event& event) {
 // --- точечный доступ -------------------------------------------------------
 
 const ProcessRecord* EntityModel::FindProcess(const std::string& pid) const {
-    for (std::size_t i = 0; i < processes_.size(); ++i) {
-        if (processes_[i].pid == pid) {
-            return &processes_[i];
-        }
-    }
-    return nullptr;
+    const auto it=processes_.find(pid);
+    return it!=processes_.end() ? &it->second : nullptr;
 }
 
 const FileRecord* EntityModel::FindFile(const std::string& path) const {
-    for (std::size_t i = 0; i < files_.size(); ++i) {
-        if (files_[i].path == path) {
-            return &files_[i];
-        }
-    }
-    return nullptr;
+    const auto it=files_.find(path);
+    return it!=files_.end() ? &it->second : nullptr;
 }
 
 // --- запросы по связям -----------------------------------------------------

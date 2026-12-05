@@ -153,7 +153,10 @@ void Responder::Execute(const ResponsePlan& plan) {
 
         // цель, по которой уже отработали: на одном процессе срабатывает
         // несколько правил
-        if (!done_.insert(action.target().second))
+        if (!done_.insert(action.target()).second) {
+            ++stats_.skipped_repeat;
+            continue;
+        }
 
         if (dry_run_ || os_ == nullptr) {
             std::print("[PLAN] {}\n", ToString(action));
