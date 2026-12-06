@@ -2,7 +2,6 @@
 #include <vector>
 
 #include "agent_rules.h"
-#include "event_list.h"
 #include "event_source.h"
 #include "response.h"
 #include "ring_buffer.h"

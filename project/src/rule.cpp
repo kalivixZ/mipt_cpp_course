@@ -1,4 +1,6 @@
 #include "rule.h"
+#include <ranges>
+#include <algorithm>
 
 #include "rule_engine.h"
 namespace nano_edr {
@@ -25,11 +27,8 @@ void MatchRule::AddCondition(std::unique_ptr<ICondition> condition) {
 }
 
 bool MatchRule::Check(const Event& event) {
-    for (const auto& condition : conditions_) {
-        if (!condition->Matches(event)) {
-            return false;
-        }
-    }
+    if (!std::ranges::all_of(conditions_, [&event](const auto& condition) { return condition->Matches(event); })) {
+        return false;}
     CountHit();
     return true;
 }
@@ -49,21 +48,17 @@ bool SequenceRule::Check(const Event& event) {
         return false;
     }
     Timestamp event_ts_ms = event.ts();
-    for (auto i = pending_.begin(); i != pending_.end();) {
-        if (event_ts_ms.ms - i->ts_ms > window_ms_) {
-            i = pending_.erase(i);
-            continue;
-        }
-        ++i;
-    }
+
+
+    std::erase_if(pending_,[&event_ts_ms,this](const auto& el){
+        return event_ts_ms.ms - el.ts_ms > window_ms_;});
     if (second_->Matches(event)) {
-        for (auto i = pending_.begin(); i != pending_.end();) {
-            if (Linked(*i, event)) {
-                i = pending_.erase(i);
-                CountHit();
-                return true;
-            }
-            ++i;
+        auto found=std::ranges::find_if(pending_,[&event,this](auto& pending){
+            return Linked(pending, event);});
+        if (found!=pending_.end()){
+            pending_.erase(found);
+            CountHit();
+            return true;
         }
     }
     if (first_->Matches(event)) {
