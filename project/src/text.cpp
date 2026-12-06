@@ -17,24 +17,24 @@ bool LineEqual(const std::string& a, const std::string& b) {
         return false;
     }
     return std::ranges::equal(a,b,[](auto&x,auto&y){
-        return std::tolower(x) == std::tolower(y);
+        return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
     });
 }
 
 bool LineContains(const std::string& a, const std::string& b) {
     if (b.empty()){
-        return false;
+        return true;
     }
-    const std::string a_normalize = NormalizeLine(a);
-    const std::string b_normalize = NormalizeLine(b);
-    return !std::ranges::search(a_normalize,b_normalize,[](const auto&x, const auto& y){
-        return x==y;}).empty();
+    return !std::ranges::search(a,b,[](const auto&x, const auto& y){
+        return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));}).empty();
 }
 
 bool LineEndsWith(const std::string& a, const std::string& b) {
-    const std::string a_normalize = NormalizeLine(a);
-    const std::string b_normalize = NormalizeLine(b);
-    return std::ranges::equal(a_normalize.rbegin(),a_normalize.rbegin() + b_normalize.size(),b_normalize.rbegin(),b_normalize.rend(),[](const auto& x,const auto& y){
-        return x==y;});
+    if (b.size()>a.size()){
+        return false;
+    }
+    return std::ranges::equal(a.rbegin(),a.rbegin() + b.size(),b.rbegin(),b.rend(),[](const auto& x,const auto& y){
+        return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
+    });
 }
 }  // namespace nano_edr
