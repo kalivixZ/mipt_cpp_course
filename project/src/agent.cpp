@@ -19,17 +19,20 @@ Agent::Agent(bool quiet, bool copies, uint64_t dedup_period_ms)
 }
 void Agent::HandleEvent(const Event& event) {
     print_context = false;
+    const auto record=[&event,this](){
+        WindowEntry entry;
+        entry.ts = event.ts();
+        entry.type = event.type();
+        entry.pid = event.pid();
+        window_.PushBack(std::move(entry));
+    };
     model_.Observe(event);
     if (responder_ != nullptr && responder_->Recognize(event)) {
-        // запись в window_, как для обычного события
-        return;  // до ProcessEvent своё событие не доходит
+        record();
+        return;
     }
     engine_.ProcessEvent(event, &fired);
-    WindowEntry entry;
-    entry.ts = event.ts();
-    entry.type = event.type();
-    entry.pid = event.pid();
-    window_.PushBack(std::move(entry));
+    record();
     event_cnt_++;
     bool flag = false;
     for (auto& [type, cnt] : all_types_) {
