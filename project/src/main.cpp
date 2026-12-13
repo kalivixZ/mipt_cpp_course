@@ -93,8 +93,14 @@ int main(int argc, char** argv) {
         if (file) {
             source = std::make_unique<nano_edr::FileSource>(options.path);
         } else {
-            source = std::make_unique<nano_edr::OsSource>(options.path);
+            auto os = nano_edr::OsHandle::Open(options.path);
+            if (!os) {
+                std::print(stderr, "ошибка: {}\n", os.error().Message());
+                return 1;
+            }
+            source = std::make_unique<nano_edr::OsSource>(std::move(*os));
         }
+
         nano_edr::FanOutSink targets;
         targets.Add(nano_edr::ConsoleSink());
         targets.Add(nano_edr::EdrSink(&edr));
