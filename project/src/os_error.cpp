@@ -25,9 +25,15 @@ OsErrorKind OsErrorKindOf(os_status status){
             return OsErrorKind::kConfigError;
         case OS_IO_ERROR:
             return OsErrorKind::kIoError;
+        case OS_BUFFER_TOO_SMALL:
+            return OsErrorKind::kIoError;
         case OS_UNSUPPORTED:
             return OsErrorKind::kUnsupported;
         case OS_STOPPED:
+            return OsErrorKind::kBadCall;
+        case OS_ALREADY_STARTED:
+            return OsErrorKind::kBadCall;
+        case OS_NOT_STARTED:
             return OsErrorKind::kBadCall;
         default:
             return OsErrorKind::kUnknown;

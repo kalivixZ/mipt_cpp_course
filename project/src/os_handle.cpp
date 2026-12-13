@@ -72,7 +72,7 @@ void OsHandle::Stop() {
     uint32_t pid, uint64_t expected_start_time) {
     os_status status = os_process_kill(handle_, pid, expected_start_time);
     if (status != OS_OK) {
-        return std::unexpected(MakeOsError(status, "os_kill(" + std::to_string(pid) + ")"));
+        return std::unexpected(MakeOsError(status, "os_process_kill(" + std::to_string(pid) + ")"));
     }
     return {};
 }
@@ -99,7 +99,7 @@ void OsHandle::Stop() {
     os_process_info raw_info{};
     os_status status = os_process_get_info(handle_, pid, &raw_info);
     if (status != OS_OK) {
-        return std::unexpected(MakeOsError(status, "os_process_info(" + std::to_string(pid) + ")"));
+        return std::unexpected(MakeOsError(status, "os_process_get_info(" + std::to_string(pid) + ")"));
     }
     return ProcessInfo{
         .pid = raw_info.pid,

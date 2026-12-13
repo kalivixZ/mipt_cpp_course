@@ -73,7 +73,7 @@ void Responder::Kill(const Action& action) {
     const auto res = os_->Kill(PidNumber(action.pid), start);
     if (res) {
         ++stats_.killed;
-        std::print("[ACT] kill pid={} start={} ok\n", action.pid, start);
+        std::print("[ACT] kill pid={} start={} {}\n", action.pid, start, OutcomeText(res));
         return;
     }
 
@@ -98,7 +98,7 @@ void Responder::MoveToQuarantine(const Action& action) {
     const auto res = os_->MoveFile(action.path, action.to);
     if (res) {
         ++stats_.quarantined;
-        std::print("[ACT] quarantine {} -> {} ok\n", action.path, action.to);
+        std::print("[ACT] quarantine {} -> {} {}\n", action.path, action.to, OutcomeText(res));
         return;
     }
     switch (res.error().kind) {
@@ -119,7 +119,7 @@ void Responder::Delete(const Action& action) {
     const auto res = os_->DeleteFile(action.path);
     if (res) {
         ++stats_.deleted;
-        std::print("[ACT] delete {} ok\n", action.path);
+        std::print("[ACT] delete {} {}\n", action.path, OutcomeText(res));
         return;
     }
 
