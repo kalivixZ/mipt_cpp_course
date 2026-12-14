@@ -10,7 +10,7 @@ class OsSource : public IEventSource {
     OsHandle* os() override { return &handle_; }
 
  private:
-    IEventHandler* agent_;
+    IEventHandler* agent_{};
     OsHandle handle_;
 };
 }  // namespace nano_edr

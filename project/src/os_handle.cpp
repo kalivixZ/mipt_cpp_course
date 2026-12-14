@@ -21,7 +21,7 @@ namespace nano_edr {
 }
 // Перемещение: указатель переезжает, у источника остаётся nullptr.
 OsHandle::OsHandle(OsHandle&& other) noexcept
-    :handle_(std::move(other.handle_)){other.handle_ = nullptr;}
+    :handle_(other.handle_){other.handle_ = nullptr;}
 OsHandle& OsHandle::operator=(OsHandle&& other) noexcept{
     if (this==&other){
         return *this;
@@ -29,7 +29,7 @@ OsHandle& OsHandle::operator=(OsHandle&& other) noexcept{
     if (handle_ != nullptr) {
         os_free(handle_);
     }
-    handle_=std::move(other.handle_);
+    handle_=other.handle_;
     other.handle_=nullptr;
     return *this;
 }
