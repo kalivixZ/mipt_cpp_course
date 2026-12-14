@@ -28,20 +28,26 @@ void OsSource::Trampoline(const os_event* ev, void* ctx) noexcept {
         std::print(stderr, "ошибка обработки события\n");
     }
 }
-OsSource::OsSource(const std::string& config_path)
-    : agent_(nullptr),
-      handle_(config_path) {}
+OsSource::OsSource(OsHandle handle)
+    : handle_(std::move(handle)) {}
 void OsSource::Run(IEventHandler* handler) {
     agent_ = handler;
-    handle_.Subscribe(&OsSource::Trampoline, agent_);
-    handle_.Start();
-    os_status status = handle_.Wait(100);
-    while (status == OS_TIMEOUT) {
-        handler->OnTick();
-        status = handle_.Wait(100);
+    if (auto res = handle_.Subscribe(&OsSource::Trampoline, agent_); !res) {
+        throw std::runtime_error(res.error().Message());
     }
-    if (status != OS_OK) {
-        throw std::runtime_error(std::string("os_wait: ") + os_status_str(status));
+    if (auto res = handle_.Start(); !res) {
+        throw std::runtime_error(res.error().Message());
+    }
+    auto outcome = handle_.Wait(100);
+    if (!outcome) {
+        throw std::runtime_error(outcome.error().Message());
+    }
+    while (*outcome == WaitOutcome::kTimeout) {
+        handler->OnTick();
+        outcome = handle_.Wait(100);
+        if (!outcome) {
+            throw std::runtime_error(outcome.error().Message());
+        }
     }
 }
 }  // namespace nano_edr
